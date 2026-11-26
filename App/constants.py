@@ -1,6 +1,6 @@
 CLASSES = ['NORM', 'MI', 'STTC', 'CD', 'HYP']
 CLASS_LABELS_LONG = {'NORM': 'EKG Normal', 'MI': 'Infark Miokard', 'STTC': 'Perubahan ST/T', 'CD': 'Gangguan Konduksi', 'HYP': 'Hipertrofi'}
-CLASS_COLORS = {'NORM': '#7FCB9A', 'MI': '#EE7B73', 'STTC': '#B59BF0', 'CD': '#E3B25A', 'HYP': '#6FA9EE'}
+CLASS_COLORS = {'NORM': '#288154', 'MI': '#C34A40', 'STTC': '#7D61C3', 'CD': '#9E6605', 'HYP': '#4B7699'}
 TARGET_LEADS = 12
 import os
 _APP_DIR = os.path.dirname(os.path.abspath(__file__))

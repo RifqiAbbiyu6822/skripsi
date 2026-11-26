@@ -7,11 +7,11 @@ from constants import CLASS_COLORS, LEAD_NAMES
 from ecg_findings import CORNELL_FEMALE_MV, CORNELL_MALE_MV, FINDING_NOTES, SOKOLOW_LYON_MV, analyze_findings, hyp_decision
 BOX_CLASSES = ('MI', 'STTC', 'CD')
 BOX_TITLES = {'MI': 'Infark miokard', 'STTC': 'Perubahan ST/T', 'CD': 'Gangguan konduksi'}
-ECG_PAPER_BG = '#141518'
-ECG_MINOR_GRID = 'rgba(233,231,226,0.05)'
-ECG_MAJOR_GRID = 'rgba(233,231,226,0.13)'
-ECG_TRACE_COLOR = '#E9E7E2'
-ECG_TEXT_COLOR = '#9A9892'
+ECG_PAPER_BG = '#FBF9F4'
+ECG_MINOR_GRID = 'rgba(42,40,34,0.06)'
+ECG_MAJOR_GRID = 'rgba(42,40,34,0.14)'
+ECG_TRACE_COLOR = '#2A2822'
+ECG_TEXT_COLOR = '#625E55'
 
 def _hex_rgba(hex_color, alpha):
     h = hex_color.lstrip('#')
@@ -64,7 +64,7 @@ def _add_boxes(fig, plot_signal, plot_fs, plot_leads, boxes, lead_y_ranges):
                 ys.append(float(plot_signal[i0:max(i0 + 1, i1), row - 1].max()))
                 ts.append(f"<b>{cls}</b> · {bx['kind']}<br>{bx['text']}")
         for (row, cls), (xs, ys, ts) in by_row.items():
-            fig.add_trace(go.Scatter(x=xs, y=ys, mode='markers', marker=dict(size=14, color='rgba(0,0,0,0)'), hoverinfo='text', hovertext=ts, showlegend=False, hoverlabel=dict(bgcolor='#1B1C21', bordercolor=CLASS_COLORS[cls], font=dict(color='#E9E7E2', size=12))), row=row, col=1)
+            fig.add_trace(go.Scatter(x=xs, y=ys, mode='markers', marker=dict(size=14, color='rgba(0,0,0,0)'), hoverinfo='text', hovertext=ts, showlegend=False, hoverlabel=dict(bgcolor='#FBF9F4', bordercolor=CLASS_COLORS[cls], font=dict(color='#2A2822', size=12))), row=row, col=1)
     return len(shapes)
 
 def _build_figure(plot_signal, plot_leads, plot_fs, zoom_factor, boxes=None):
@@ -81,7 +81,7 @@ def _build_figure(plot_signal, plot_leads, plot_fs, zoom_factor, boxes=None):
         lead_y_ranges.append((lead_min - pad, lead_max + pad))
     for i in range(n_leads_plot):
         fig.add_trace(go.Scatter(x=t_axis, y=plot_signal[:, i], mode='lines', line=dict(width=1.2, color=ECG_TRACE_COLOR), showlegend=False), row=i + 1, col=1)
-    fig.update_layout(height=88 * n_leads_plot, width=int(1380 * zoom_factor), margin=dict(l=44, r=24, t=30, b=30), template='plotly_dark', plot_bgcolor=ECG_PAPER_BG, paper_bgcolor=ECG_PAPER_BG, font=dict(family='Instrument Sans, sans-serif', color=ECG_TEXT_COLOR))
+    fig.update_layout(height=88 * n_leads_plot, width=int(1380 * zoom_factor), margin=dict(l=44, r=24, t=30, b=30), template='plotly_white', plot_bgcolor=ECG_PAPER_BG, paper_bgcolor=ECG_PAPER_BG, font=dict(family='Instrument Sans, sans-serif', color=ECG_TEXT_COLOR))
     for ann in fig.layout.annotations:
         ann.font = dict(family='Instrument Sans, sans-serif', color=ECG_TEXT_COLOR, size=12)
     fig.update_xaxes(title_text='detik', row=n_leads_plot, col=1)
@@ -198,7 +198,7 @@ def render_signal_tab(raw_signal, fs, sig_names, resampled, sr, preds=None, lead
         st.caption('Model tidak memprediksi MI, STTC, maupun CD pada rekaman ini, sehingga tidak ada kotak yang digambar.')
     st.markdown(f'<p class="wide-plot-hint">Ditampilkan pada lebar {plot_zoom}. Geser ke samping di dalam panel untuk melihat semua {n_leads_plot} lead.</p>', unsafe_allow_html=True)
     plot_html = fig.to_html(include_plotlyjs='cdn', full_html=False, config={'displaylogo': False})
-    stage_html = f'\n    <style>\n      html, body {{ margin: 0; background: transparent; }}\n     .stage {{ overflow-x: auto; overscroll-behavior-x: contain; max-width: 100%;\n          border-radius: 12px; border: 1px solid rgba(233,231,226,0.1);\n          background: {ECG_PAPER_BG}; padding: 6px 6px 2px 6px; }}\n      .stage::-webkit-scrollbar {{ height: 8px; }}\n      .stage::-webkit-scrollbar-track {{ background: transparent; }}\n      .stage::-webkit-scrollbar-thumb {{ background: rgba(233,231,226,0.2); border-radius: 6px; }}\n        @media (hover: hover) {{\n  .stage::-webkit-scrollbar-thumb:hover {{ background: rgba(233,231,226,0.4); }}\n}}\n    </style>\n    <div class="stage">\n        <div style="width:{int(1380 * zoom_factor)}px;">{plot_html}</div>\n    </div>\n    '
+    stage_html = f'\n    <style>\n      html, body {{ margin: 0; background: transparent; }}\n     .stage {{ overflow-x: auto; overscroll-behavior-x: contain; max-width: 100%;\n          border-radius: 12px; border: 1px solid rgba(42,40,34,0.12);\n          background: {ECG_PAPER_BG}; padding: 6px 6px 2px 6px; }}\n      .stage::-webkit-scrollbar {{ height: 8px; }}\n      .stage::-webkit-scrollbar-track {{ background: transparent; }}\n      .stage::-webkit-scrollbar-thumb {{ background: rgba(42,40,34,0.22); border-radius: 6px; }}\n        @media (hover: hover) {{\n  .stage::-webkit-scrollbar-thumb:hover {{ background: rgba(42,40,34,0.40); }}\n}}\n    </style>\n    <div class="stage">\n        <div style="width:{int(1380 * zoom_factor)}px;">{plot_html}</div>\n    </div>\n    '
     components.html(stage_html, height=88 * n_leads_plot + 48, scrolling=False)
     if preds.get('HYP'):
         _render_hyp_panel(hyp_findings, hea_units)

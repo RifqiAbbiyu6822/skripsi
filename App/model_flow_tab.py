@@ -54,7 +54,7 @@ def _logit(p: float) -> float:
     return math.log(p / (1 - p))
 CLASS_NOTES = {'NORM': 'Rekaman EKG tanpa kelainan diagnostik yang menonjol. Kelas mayoritas di PTB-XL.', 'MI': 'Infark miokard. Biasanya terlihat dari perubahan segmen ST dan gelombang Q yang muncul di kelompok lead tertentu.', 'STTC': 'Perubahan segmen ST/gelombang T (iskemia, dll). Pola ini sifatnya morfologi gelombang, jadi dibantu kernel depthwise.', 'CD': 'Gangguan konduksi (misalnya blok cabang berkas). Cirinya QRS melebar atau bentuknya berubah.', 'HYP': 'Hipertrofi. Kriteria klinisnya bandingin amplitudo antar-lead (Sokolow-Lyon, Cornell), makanya normalisasi global dipakai supaya rasio antar-lead nggak hilang.'}
 DEFAULT_LABELS_LONG = {'NORM': 'EKG Normal', 'MI': 'Infark Miokard', 'STTC': 'Perubahan ST/T', 'CD': 'Gangguan Konduksi', 'HYP': 'Hipertrofi'}
-DEFAULT_COLORS = {'NORM': '#22C55E', 'MI': '#EF4444', 'STTC': '#A855F7', 'CD': '#F59E0B', 'HYP': '#3B82F6'}
+DEFAULT_COLORS = {'NORM': '#288154', 'MI': '#C34A40', 'STTC': '#7D61C3', 'CD': '#9E6605', 'HYP': '#4B7699'}
 
 def render_model_flow_tab(model, ptb_config, classes, model_input, probs, thresholds, preds, class_labels_long=None, class_colors=None):
     class_labels_long = class_labels_long or DEFAULT_LABELS_LONG
