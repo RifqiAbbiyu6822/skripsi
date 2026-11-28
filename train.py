@@ -70,7 +70,7 @@ def parse_args():
     p.add_argument('--weight_decay', type=float, default=0.05)
     p.add_argument('--grad_clip', type=float, default=5.0)
     p.add_argument('--threshold', type=float, default=0.5)
-    p.add_argument('--patience', type=int, default=15, help='Early stopping pakai macro-AUROC')
+    p.add_argument('--patience', type=int, default=15, help='Early stopping pakai macro-F1')
     p.add_argument('--lr_scheduler', type=str, default='plateau', choices=['cosine', 'plateau'])
     p.add_argument('--plateau_factor', type=float, default=0.5)
     p.add_argument('--plateau_patience', type=int, default=4)
@@ -247,7 +247,7 @@ def main():
         scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
     use_amp = device.type == 'cuda'
     scaler = torch.amp.GradScaler('cuda', enabled=use_amp) if use_amp else None
-    best_macro_auroc = -1.0
+    best_macro_f1 = -1.0
     epochs_no_improve = 0
     history = []
     with open(os.path.join(args.output_dir, 'run_config.json'), 'w') as f:
@@ -258,7 +258,7 @@ def main():
         train_loss = train_one_epoch(model, train_loader, optimizer, criterion, device, scaler=scaler, grad_clip=args.grad_clip)
         val_metrics = evaluate(model, val_loader, criterion, device, target_classes=config.target_classes, threshold=args.threshold)
         if args.lr_scheduler == 'plateau':
-            scheduler.step(val_metrics['macro_auroc'])
+            scheduler.step(val_metrics['macro_f1'])
         else:
             scheduler.step()
         dt = time.time() - t0
@@ -266,15 +266,15 @@ def main():
         print(f"[Epoch {epoch:03d}/{args.epochs}] train_loss={train_loss:.4f}  val_loss={val_metrics['loss']:.4f}  val_macro_f1={val_metrics['macro_f1']:.4f}  val_macro_auroc={val_metrics['macro_auroc']:.4f}  f1_HYP={val_metrics.get('f1_HYP', float('nan')):.4f}  lr={cur_lr:.2e}  ({dt:.1f}s)")
         history.append({'epoch': epoch, 'train_loss': train_loss, **val_metrics})
         torch.save({'epoch': epoch, 'model_state_dict': model.state_dict(), 'optimizer_state_dict': optimizer.state_dict(), 'config': vars(args)}, os.path.join(args.output_dir, 'last_model.pt'))
-        if val_metrics['macro_auroc'] > best_macro_auroc:
-            best_macro_auroc = val_metrics['macro_auroc']
+        if val_metrics['macro_f1'] > best_macro_f1:
+            best_macro_f1 = val_metrics['macro_f1']
             epochs_no_improve = 0
             torch.save({'epoch': epoch, 'model_state_dict': model.state_dict(), 'val_metrics': val_metrics, 'config': vars(args)}, os.path.join(args.output_dir, 'best_model.pt'))
-            print(f'  -> checkpoint terbaik disimpan (macro_auroc={best_macro_auroc:.4f})')
+            print(f'  -> checkpoint terbaik disimpan (macro_f1={best_macro_f1:.4f})')
         else:
             epochs_no_improve += 1
             if epochs_no_improve >= args.patience:
-                print(f'[train] Early stopping di epoch {epoch} (tidak ada peningkatan AUROC selama {args.patience} epoch)')
+                print(f'[train] Early stopping di epoch {epoch} (tidak ada peningkatan F1-score selama {args.patience} epoch)')
                 break
     with open(os.path.join(args.output_dir, 'history.json'), 'w') as f:
         json.dump(history, f, indent=2)
