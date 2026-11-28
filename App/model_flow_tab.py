@@ -2,6 +2,8 @@ import math
 import pandas as pd
 import streamlit as st
 import torch
+from html_table import render_table
+
 
 def _trace_real(model, model_input) -> tuple:
     device = next(model.parameters()).device
@@ -37,6 +39,7 @@ def _trace_real(model, model_input) -> tuple:
     se_means = [sum(v) / len(v) if v else float('nan') for v in se_vals.values()]
     return (shapes, se_means)
 
+
 def _read_arch(model) -> dict:
     stem_conv = model.downsample_layers[0][0]
     info = {'stem': dict(cin=stem_conv.in_channels, cout=stem_conv.out_channels, k=stem_conv.kernel_size[0], s=stem_conv.stride[0], p=stem_conv.padding[0]), 'down': [], 'stages': [], 'head_in': model.head.in_features, 'head_out': model.head.out_features, 'n_params': sum((p.numel() for p in model.parameters()))}
@@ -49,12 +52,16 @@ def _read_arch(model) -> dict:
         info['stages'].append(dict(depth=len(model.stages[i]), dim=dim, dw_k=blk.dwconv.kernel_size[0], expand=blk.pwconv1.out_features // dim, se_hidden=blk.se.fc[0].out_features, dp_first=getattr(model.stages[i][0].drop_path, 'drop_prob', 0.0), dp_last=getattr(model.stages[i][-1].drop_path, 'drop_prob', 0.0)))
     return info
 
+
 def _logit(p: float) -> float:
     p = min(max(p, 1e-06), 1 - 1e-06)
     return math.log(p / (1 - p))
+
+
 CLASS_NOTES = {'NORM': 'Rekaman EKG tanpa kelainan diagnostik yang menonjol. Kelas mayoritas di PTB-XL.', 'MI': 'Infark miokard. Biasanya terlihat dari perubahan segmen ST dan gelombang Q yang muncul di kelompok lead tertentu.', 'STTC': 'Perubahan segmen ST/gelombang T (iskemia, dll). Pola ini sifatnya morfologi gelombang, jadi dibantu kernel depthwise.', 'CD': 'Gangguan konduksi (misalnya blok cabang berkas). Cirinya QRS melebar atau bentuknya berubah.', 'HYP': 'Hipertrofi. Kriteria klinisnya bandingin amplitudo antar-lead (Sokolow-Lyon, Cornell), makanya normalisasi global dipakai supaya rasio antar-lead nggak hilang.'}
 DEFAULT_LABELS_LONG = {'NORM': 'EKG Normal', 'MI': 'Infark Miokard', 'STTC': 'Perubahan ST/T', 'CD': 'Gangguan Konduksi', 'HYP': 'Hipertrofi'}
 DEFAULT_COLORS = {'NORM': '#288154', 'MI': '#C34A40', 'STTC': '#7D61C3', 'CD': '#9E6605', 'HYP': '#4B7699'}
+
 
 def render_model_flow_tab(model, ptb_config, classes, model_input, probs, thresholds, preds, class_labels_long=None, class_colors=None):
     class_labels_long = class_labels_long or DEFAULT_LABELS_LONG
@@ -82,14 +89,14 @@ def render_model_flow_tab(model, ptb_config, classes, model_input, probs, thresh
             d = arch['down'][i]
             rows.append({'Tahap': f'Downsampling {i + 1}', 'Operasi': 'LayerNorm1d + Conv1d', 'Kernel / Stride': f"k={d['k']}, s={d['s']}", 'Channel': f"{d['cin']} → {d['cout']}", 'Output (C × L)': fmt(shapes[f'down{i + 1}'])})
     rows.append({'Tahap': 'GAP', 'Operasi': 'Global average pooling sepanjang waktu', 'Kernel / Stride': '-', 'Channel': arch['head_in'], 'Output (C × L)': f"{arch['head_in']}"})
-    st.dataframe(pd.DataFrame(rows).astype(str), width='stretch', hide_index=True)
+    render_table(pd.DataFrame(rows).astype(str))
     st.caption('Kolom terakhir itu shape asli hasil forward pada rekaman yang kamu unggah, bukan hitungan manual atau data contoh. Panjang sinyal makin pendek tiap downsampling, tapi jumlah channel makin banyak.')
     st.markdown('#### 3. Isi satu blok ConvNeXt1D + SE')
     sg0 = arch['stages'][0]
     with st.expander('Lihat urutan operasi di dalam satu blok', expanded=False):
         st.markdown(f"""\nSatu blok dikerjakan berurutan seperti ini (angka diambil dari model):\n\n1. **Depthwise Conv1d**, kernel **{sg0['dw_k']}**, `groups = jumlah channel`. Tiap channel dikonvolusi sendiri-sendiri, jadi cuma mencampur informasi di sumbu waktu.\n2. **LayerNorm** (setelah tensor dipindah ke format *N, L, C*).\n3. **Linear expand** ×**{sg0['expand']}** (inverted bottleneck, misal 64 → 256).\n4. **GELU** sebagai aktivasi.\n5. **Linear project** balik ke jumlah channel awal.\n6. **Layer scale** (parameter γ, inisialisasi 1e-6) supaya awal training blok ini "hampir nol" dan stabil.\n7. **SE block**: GAP → Linear (C → C/16) → ReLU → Linear (C/16 → C) → Sigmoid, hasilnya dikali ke tiap channel.\n8. **Residual + DropPath**: output ditambah input awal, dan sebagian blok dilewati secara acak saat training (stochastic depth).\n\nUkuran bottleneck SE (reduction 16, minimal 4) tiap stage, plus rata-rata bobot SE yang muncul pada rekamanmu (0 = channel ditekan, 1 = dilewatkan penuh):\n""")
         se_df = pd.DataFrame([{'Stage': f'Stage {i + 1}', 'Jumlah blok': s['depth'], 'Channel (C)': s['dim'], 'SE: C → C/r': f"{s['dim']} → {s['se_hidden']} → {s['dim']}", 'Drop path (blok awal → akhir)': f"{s['dp_first']:.3f} → {s['dp_last']:.3f}", 'Rata-rata bobot SE (rekaman ini)': f'{se_means[i]:.3f}'} for i, s in enumerate(arch['stages'])])
-        st.dataframe(se_df, width='stretch', hide_index=True)
+        render_table(se_df)
     st.markdown('#### 4. Tail (classifier head)')
     st.markdown(f"Setelah stage 4, output berbentuk **{fmt(shapes['stage3'])}**. Langkah akhirnya:\n\n- **Global average pooling** merata-rata sumbu waktu sehingga jadi vektor **{arch['head_in']}** dimensi.\n- **LayerNorm({arch['head_in']})** untuk menstabilkan skala fitur.\n- **Linear({arch['head_in']} → {arch['head_out']})** menghasilkan 5 logit.\n- **Sigmoid** per logit (bukan softmax) karena kasusnya multi-label, jadi satu rekaman boleh punya lebih dari satu label aktif.")
     st.markdown('#### 5. Alur keputusan tiap kelas (rekaman yang diunggah)')
@@ -98,7 +105,7 @@ def render_model_flow_tab(model, ptb_config, classes, model_input, probs, thresh
     for i, c in enumerate(classes):
         p = float(probs[i])
         cls_rows.append({'Kelas': c, 'Keterangan': class_labels_long[c], 'Neuron head': f'Linear[{i}]', 'Logit': round(_logit(p), 3), 'Probabilitas (sigmoid)': round(p, 4), 'Threshold': round(float(thresholds[c]), 2), 'Keputusan': 'AKTIF' if preds[c] else 'tidak aktif'})
-    st.dataframe(pd.DataFrame(cls_rows), width='stretch', hide_index=True)
+    render_table(pd.DataFrame(cls_rows).astype(str))
     st.caption('Aturannya: label aktif kalau probabilitas ≥ threshold kelas itu.')
     with st.expander('Catatan tiap kelas', expanded=False):
         for c in classes:

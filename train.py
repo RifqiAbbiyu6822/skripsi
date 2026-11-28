@@ -60,6 +60,11 @@ def parse_args():
     p.add_argument('--model_variant', type=str, default='tiny', choices=['nano', 'tiny', 'small'])
     p.add_argument('--drop_path_rate', type=float, default=0.1)
     p.add_argument('--se_reduction', type=int, default=16)
+    p.add_argument('--use_se', dest='use_se', action='store_true', help='pakai blok SE (default)')
+    p.add_argument('--no_se', dest='use_se', action='store_false', help='ablasi: ConvNeXt1D tanpa SE')
+    p.set_defaults(use_se=True)
+    p.add_argument('--stem_kernel', type=int, default=15)
+    p.add_argument('--stem_stride', type=int, default=4)
     p.add_argument('--epochs', type=int, default=50)
     p.add_argument('--lr', type=float, default=0.0003)
     p.add_argument('--weight_decay', type=float, default=0.05)
@@ -102,7 +107,7 @@ def build_train_report(test_metrics: dict, config: PTBXLConfig, args, baseline_f
     baseline_str = f'{baseline_f1_hyp:.4f}' if baseline_f1_hyp is not None else '[ISI]'
     final_str = f'{f1_hyp_final:.4f}' if f1_hyp_final is not None else '[ISI]'
     narrative_id = f'Hasil pengujian menunjukkan bahwa model SE-ConvNeXt1D mencapai macro-F1 sebesar {macro_f1:.4f} dan macro-AUROC sebesar {macro_auroc:.4f} pada test set. Pada kelas Hipertrofi (HYP), yang merupakan kelas minoritas dengan jumlah sampel jauh lebih sedikit dibanding kelas lain di PTB-XL, kombinasi normalisasi global, augmentasi data boost dari Chapman-Shaoxing, dan Asymmetric Loss terbukti meningkatkan F1 kelas tersebut dari {baseline_str} (baseline) menjadi {final_str}.'
-    return {'macro_f1': macro_f1, 'macro_auroc': macro_auroc, 'f1_HYP_baseline': round(float(baseline_f1_hyp), 4) if baseline_f1_hyp is not None else None, 'f1_HYP_final': f1_hyp_final, 'f1_HYP_delta': round(f1_hyp_final - baseline_f1_hyp, 4) if baseline_f1_hyp is not None and f1_hyp_final is not None else None, 'run_config': {'loss_fn': args.loss_fn, 'use_sampler': args.use_sampler, 'normalize_mode': config.normalize_mode, 'use_lead_dropout': config.use_lead_dropout, 'lead_dropout_prob': config.lead_dropout_prob, 'chapman_boost_used': bool(args.chapman_root), 'boost_class': args.boost_class if args.chapman_root else None, 'model_variant': args.model_variant}, 'narrative_id': narrative_id, 'note': None if baseline_f1_hyp is not None else 'f1_HYP_baseline tidak diisi karena --baseline_metrics_json tidak diberikan.'}
+    return {'macro_f1': macro_f1, 'macro_auroc': macro_auroc, 'f1_HYP_baseline': round(float(baseline_f1_hyp), 4) if baseline_f1_hyp is not None else None, 'f1_HYP_final': f1_hyp_final, 'f1_HYP_delta': round(f1_hyp_final - baseline_f1_hyp, 4) if baseline_f1_hyp is not None and f1_hyp_final is not None else None, 'run_config': {'loss_fn': args.loss_fn, 'use_sampler': args.use_sampler, 'normalize_mode': config.normalize_mode, 'use_lead_dropout': config.use_lead_dropout, 'lead_dropout_prob': config.lead_dropout_prob, 'chapman_boost_used': bool(args.chapman_root), 'boost_class': args.boost_class if args.chapman_root else None, 'model_variant': args.model_variant, 'use_se': args.use_se, 'sampling_rate': args.sampling_rate}, 'narrative_id': narrative_id, 'note': None if baseline_f1_hyp is not None else 'f1_HYP_baseline tidak diisi karena --baseline_metrics_json tidak diberikan.'}
 
 def plot_training_history(history, output_dir):
     import matplotlib
@@ -228,7 +233,7 @@ def main():
             class_distribution(combined_label_df, config.target_classes, name='Train (PTB-XL + Chapman boost)')
     train_loader, val_loader, test_loader = build_dataloaders(train_df, val_df, test_df, config, batch_size=args.batch_size, num_workers=args.num_workers, use_sampler=args.use_sampler, boost_dataset=boost_dataset, boost_df=boost_df)
     print(f'\n=== Bangun model SE-ConvNeXt1D (variant={args.model_variant}) ===')
-    model = build_model(variant=args.model_variant, in_channels=config.n_leads, num_classes=len(config.target_classes), drop_path_rate=args.drop_path_rate, se_reduction=args.se_reduction).to(device)
+    model = build_model(variant=args.model_variant, in_channels=config.n_leads, num_classes=len(config.target_classes), drop_path_rate=args.drop_path_rate, se_reduction=args.se_reduction, use_se=args.use_se, stem_kernel=args.stem_kernel, stem_stride=args.stem_stride).to(device)
     param_groups = get_parameter_groups(model, args.weight_decay)
     optimizer = torch.optim.AdamW(param_groups, lr=args.lr)
     pos_weight = None

@@ -1,9 +1,10 @@
 import torch
 import torch.nn as nn
 
+
 class SEBlock1D(nn.Module):
 
-    def __init__(self, channels: int, reduction: int=16):
+    def __init__(self, channels: int, reduction: int = 16):
         super().__init__()
         reduced = max(channels // reduction, 4)
         self.pool = nn.AdaptiveAvgPool1d(1)
@@ -15,9 +16,10 @@ class SEBlock1D(nn.Module):
         y = self.fc(y).view(b, c, 1)
         return x * y
 
+
 class LayerNorm1d(nn.Module):
 
-    def __init__(self, num_channels: int, eps: float=1e-06):
+    def __init__(self, num_channels: int, eps: float = 1e-06):
         super().__init__()
         self.weight = nn.Parameter(torch.ones(num_channels))
         self.bias = nn.Parameter(torch.zeros(num_channels))
@@ -30,9 +32,10 @@ class LayerNorm1d(nn.Module):
         x = self.weight[:, None] * x + self.bias[:, None]
         return x
 
+
 class DropPath(nn.Module):
 
-    def __init__(self, drop_prob: float=0.0):
+    def __init__(self, drop_prob: float = 0.0):
         super().__init__()
         self.drop_prob = drop_prob
 
@@ -45,16 +48,19 @@ class DropPath(nn.Module):
         random_tensor.floor_()
         return x.div(keep_prob) * random_tensor
 
+
 class ConvNeXt1DBlock(nn.Module):
 
-    def __init__(self, dim: int, drop_path: float=0.0, layer_scale_init: float=1e-06, se_reduction: int=16, kernel_size: int=7):
+    def __init__(self, dim: int, drop_path: float = 0.0, layer_scale_init: float = 1e-06,
+                 se_reduction: int = 16, kernel_size: int = 7, use_se: bool = True):
         super().__init__()
         self.dwconv = nn.Conv1d(dim, dim, kernel_size=kernel_size, padding=kernel_size // 2, groups=dim)
         self.norm = nn.LayerNorm(dim, eps=1e-06)
         self.pwconv1 = nn.Linear(dim, 4 * dim)
         self.act = nn.GELU()
         self.pwconv2 = nn.Linear(4 * dim, dim)
-        self.se = SEBlock1D(dim, reduction=se_reduction)
+        # use_se=False -> ConvNeXt1D polos (ablasi): tidak ada rekalibrasi channel
+        self.se = SEBlock1D(dim, reduction=se_reduction) if use_se else nn.Identity()
         self.gamma = nn.Parameter(layer_scale_init * torch.ones(dim), requires_grad=True) if layer_scale_init > 0 else None
         self.drop_path = DropPath(drop_path) if drop_path > 0 else nn.Identity()
 
@@ -73,11 +79,15 @@ class ConvNeXt1DBlock(nn.Module):
         x = inp + self.drop_path(x)
         return x
 
+
 class ConvNeXt1DSE(nn.Module):
 
-    def __init__(self, in_channels: int=12, num_classes: int=5, depths=(3, 3, 9, 3), dims=(64, 128, 256, 512), drop_path_rate: float=0.1, se_reduction: int=16, layer_scale_init: float=1e-06, stem_kernel: int=15, stem_stride: int=4):
+    def __init__(self, in_channels: int = 12, num_classes: int = 5, depths=(3, 3, 9, 3), dims=(64, 128, 256, 512),
+                 drop_path_rate: float = 0.1, se_reduction: int = 16, layer_scale_init: float = 1e-06,
+                 stem_kernel: int = 15, stem_stride: int = 4, use_se: bool = True):
         super().__init__()
         assert len(depths) == len(dims) == 4, 'depths & dims harus punya 4 elemen'
+        self.use_se = use_se
         self.downsample_layers = nn.ModuleList()
         stem = nn.Sequential(nn.Conv1d(in_channels, dims[0], kernel_size=stem_kernel, stride=stem_stride, padding=stem_kernel // 2), LayerNorm1d(dims[0], eps=1e-06))
         self.downsample_layers.append(stem)
@@ -88,7 +98,8 @@ class ConvNeXt1DSE(nn.Module):
         dp_rates = [x.item() for x in torch.linspace(0, drop_path_rate, sum(depths))]
         cur = 0
         for i in range(4):
-            stage = nn.Sequential(*[ConvNeXt1DBlock(dims[i], drop_path=dp_rates[cur + j], layer_scale_init=layer_scale_init, se_reduction=se_reduction) for j in range(depths[i])])
+            stage = nn.Sequential(*[ConvNeXt1DBlock(dims[i], drop_path=dp_rates[cur + j], layer_scale_init=layer_scale_init,
+                                                    se_reduction=se_reduction, use_se=use_se) for j in range(depths[i])])
             self.stages.append(stage)
             cur += depths[i]
         self.norm = nn.LayerNorm(dims[-1], eps=1e-06)
@@ -115,9 +126,15 @@ class ConvNeXt1DSE(nn.Module):
         x = self.head(x)
         return x
 
-def build_model(variant: str='tiny', in_channels: int=12, num_classes: int=5, drop_path_rate: float=0.1, se_reduction: int=16) -> ConvNeXt1DSE:
-    presets = {'nano': dict(depths=(2, 2, 4, 2), dims=(32, 64, 128, 256)), 'tiny': dict(depths=(3, 3, 9, 3), dims=(64, 128, 256, 512)), 'small': dict(depths=(3, 3, 27, 3), dims=(96, 192, 384, 768))}
+
+def build_model(variant: str = 'tiny', in_channels: int = 12, num_classes: int = 5, drop_path_rate: float = 0.1,
+                se_reduction: int = 16, use_se: bool = True, stem_kernel: int = 15, stem_stride: int = 4) -> ConvNeXt1DSE:
+    presets = {'nano': dict(depths=(2, 2, 4, 2), dims=(32, 64, 128, 256)),
+               'tiny': dict(depths=(3, 3, 9, 3), dims=(64, 128, 256, 512)),
+               'small': dict(depths=(3, 3, 27, 3), dims=(96, 192, 384, 768))}
     if variant not in presets:
         raise ValueError(f"variant '{variant}' tidak dikenal, pilih dari {list(presets)}")
     cfg = presets[variant]
-    return ConvNeXt1DSE(in_channels=in_channels, num_classes=num_classes, depths=cfg['depths'], dims=cfg['dims'], drop_path_rate=drop_path_rate, se_reduction=se_reduction)
+    return ConvNeXt1DSE(in_channels=in_channels, num_classes=num_classes, depths=cfg['depths'], dims=cfg['dims'],
+                        drop_path_rate=drop_path_rate, se_reduction=se_reduction, use_se=use_se,
+                        stem_kernel=stem_kernel, stem_stride=stem_stride)

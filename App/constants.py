@@ -1,5 +1,6 @@
 CLASSES = ['NORM', 'MI', 'STTC', 'CD', 'HYP']
 CLASS_LABELS_LONG = {'NORM': 'EKG Normal', 'MI': 'Infark Miokard', 'STTC': 'Perubahan ST/T', 'CD': 'Gangguan Konduksi', 'HYP': 'Hipertrofi'}
+# Light mode: pakai shade 600 dari palette supaya kontras di atas krem
 CLASS_COLORS = {'NORM': '#288154', 'MI': '#C34A40', 'STTC': '#7D61C3', 'CD': '#9E6605', 'HYP': '#4B7699'}
 TARGET_LEADS = 12
 import os

@@ -107,6 +107,24 @@ div.element-container { margin-bottom: 0 !important; }
 :focus-visible { outline: 2px solid var(--brand) !important; outline-offset: 2px; }
 hr { border-color: var(--line) !important; }
 
+/* --- Paksa warna teks (jangan ikut tema OS/Streamlit) ------------------- */
+.stApp, .stApp [data-testid="stAppViewContainer"], .stApp [data-testid="stMain"] { background: var(--bg) !important; color: var(--text) !important; }
+.stApp [data-testid="stMarkdownContainer"] p,
+.stApp [data-testid="stMarkdownContainer"] li,
+.stApp [data-testid="stMarkdownContainer"] span,
+.stApp [data-testid="stMarkdownContainer"] strong,
+.stApp [data-testid="stMarkdownContainer"] code { color: var(--text) !important; }
+.stApp [data-testid="stMarkdownContainer"] code { background: var(--raised) !important; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.stApp label, .stApp label p, .stApp [data-testid="stWidgetLabel"] p { color: var(--muted) !important; }
+.stApp [data-testid="stMetricLabel"] p { color: var(--muted) !important; }
+.stApp [data-testid="stMetricValue"], .stApp [data-testid="stMetricValue"] div { color: var(--text) !important; }
+.stApp div[data-testid="stExpander"] summary, .stApp div[data-testid="stExpander"] summary * { color: var(--text) !important; }
+.stApp div[data-testid="stFileUploaderDropzone"] button { color: var(--text) !important; background: var(--surface) !important; border: 1px solid var(--line-strong) !important; }
+.stApp div[data-baseweb="select"] *, .stApp input { color: var(--text) !important; }
+.stApp div[data-testid="stSlider"] [data-testid="stTickBarMin"], .stApp div[data-testid="stSlider"] [data-testid="stTickBarMax"] { color: var(--faint) !important; }
+.stApp div[data-testid="stDataFrame"] { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
+.stApp [data-testid="stToolbar"] { display: none; }
+
 /* --- Type -------------------------------------------------------------- */
 h1, h2, h3, h4, h5 { color: var(--text) !important; font-family: inherit !important; line-height: var(--leading-tight) !important; }
 h1 { font-weight: var(--font-semibold) !important; letter-spacing: -0.02em !important;
@@ -190,6 +208,71 @@ div[data-testid="stExpander"] summary p { color: var(--text); }
 .legend-chip { display: inline-flex; align-items: center; gap: var(--s-2); padding: 2px 10px; border-radius: 999px;
   background: var(--raised); border: 1px solid var(--line); font-size: var(--text-secondary); color: var(--text); }
 .legend-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+/* --- Tabel HTML (pengganti st.dataframe yang digambar di canvas) --------- */
+.tbl-wrap { overflow-x: auto; margin: var(--s-3) 0; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r-md); box-shadow: var(--highlight), var(--shadow-1); }
+.tbl { width: 100%; border-collapse: collapse; font-size: var(--text-secondary); color: var(--text); }
+.tbl th { text-align: left; white-space: nowrap; padding: var(--s-3) var(--s-4); background: var(--raised);
+  color: var(--muted); font-weight: var(--font-semibold); font-size: var(--text-meta); letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--line-strong); }
+.tbl td { padding: 10px var(--s-4); border-top: 1px solid var(--line); color: var(--text); vertical-align: top; }
+.tbl tbody tr:first-child td { border-top: 0; }
+.tbl tbody tr:nth-child(even) td { background: rgba(42,40,34,0.02); }
+.tbl .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: var(--text-meta); font-weight: var(--font-semibold); }
+.tbl .pill.on { background: rgba(40,129,84,0.14); color: var(--good-800); border: 1px solid rgba(40,129,84,0.35); }
+.tbl .pill.off { background: var(--raised); color: var(--faint); border: 1px solid var(--line); }
+
+/* --- Kotak/widget yang tadinya ikut tema gelap ------------------------------ */
+.stApp div[data-baseweb="notification"] { background: var(--surface) !important; color: var(--text) !important; }
+.stApp div[data-baseweb="popover"], .stApp div[data-baseweb="popover"] ul, .stApp div[data-baseweb="menu"] {
+  background: var(--surface) !important; color: var(--text) !important; border: 1px solid var(--line); }
+.stApp div[data-baseweb="popover"] li:hover { background: var(--raised) !important; }
+.stApp div[data-testid="stExpander"] details, .stApp div[data-testid="stExpander"] details > div { background: var(--surface) !important; }
+.stApp div[data-testid="stFileUploaderFile"], .stApp div[data-testid="stFileUploaderFile"] * { color: var(--text) !important; background: transparent; }
+.stApp div[data-testid="stFileUploaderDropzone"] svg { color: var(--muted) !important; fill: var(--muted) !important; }
+.stApp pre, .stApp [data-testid="stCode"] { background: var(--raised) !important; color: var(--text) !important; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.stApp div[data-testid="stSlider"] [role="slider"] { background: var(--brand) !important; box-shadow: none !important; }
+.stApp div[data-testid="stSlider"] [data-testid="stThumbValue"] { color: var(--text) !important; }
+.stApp div[data-testid="stToggle"] label:has(input:checked) > div:first-child { background: var(--brand) !important; }
+.stApp div[data-testid="stToggle"] label:not(:has(input:checked)) > div:first-child { background: var(--neutral-200) !important; }
+.stApp div[role="radiogroup"] label > div:first-child { background: var(--surface) !important; border-color: var(--line-strong) !important; }
+.stApp div[role="radiogroup"] label:has(input:checked) > div:first-child { background: var(--brand) !important; border-color: var(--brand) !important; }
+
+/* --- Perbaikan v3: selector tanpa nama tag (uploader itu <section>, bukan <div>) --- */
+.stApp [data-testid="stFileUploaderDropzone"] {
+  background: var(--surface) !important; border: 1.5px dashed var(--line-strong) !important;
+  border-radius: var(--r-md) !important; color: var(--text) !important; }
+.stApp [data-testid="stFileUploaderDropzone"] > div,
+.stApp [data-testid="stFileUploaderDropzone"] section { background: transparent !important; }
+.stApp [data-testid="stFileUploaderDropzone"] *:not(button):not(button *) { color: var(--muted) !important; }
+.stApp [data-testid="stFileUploaderDropzone"] button,
+.stApp [data-testid="stFileUploaderDropzone"] button * { background: var(--surface) !important; color: var(--text) !important; }
+.stApp [data-testid="stFileUploaderDropzone"] button { border: 1px solid var(--line-strong) !important; box-shadow: var(--shadow-1); }
+@media (hover: hover) {
+  .stApp [data-testid="stFileUploaderDropzone"]:hover { background: var(--raised) !important; border-color: rgba(42,40,34,0.38) !important; }
+}
+
+/* radio: lingkaran tidak terpilih = krem + ring abu; terpilih = ring biru */
+.stApp [data-baseweb="radio"] > div:first-child,
+.stApp [role="radiogroup"] label > div:first-child {
+  background: var(--surface) !important; border-color: var(--neutral-300) !important; }
+.stApp [data-baseweb="radio"]:has(input:checked) > div:first-child,
+.stApp [role="radiogroup"] label:has(input:checked) > div:first-child {
+  background: var(--surface) !important; border-color: var(--brand) !important; }
+
+/* toggle/checkbox */
+.stApp [data-baseweb="checkbox"] > div:first-child { background: var(--neutral-200) !important; border-color: var(--neutral-300) !important; }
+.stApp [data-baseweb="checkbox"]:has(input:checked) > div:first-child { background: var(--brand) !important; border-color: var(--brand) !important; }
+
+/* tombol utama: teks harus terang (rule "paksa teks gelap" tadi ikut menimpanya) */
+.stApp button[data-testid="stBaseButton-primary"],
+.stApp button[data-testid="stBaseButton-primary"] *,
+.stApp button[data-testid="stBaseButton-primary"] [data-testid="stMarkdownContainer"] p,
+.stApp button[data-testid="stBaseButton-primary"] [data-testid="stMarkdownContainer"] span { color: var(--on-ink) !important; }
+.stApp button[data-testid="stBaseButton-primary"] { background: var(--ink) !important; }
+@media (hover: hover) { .stApp button[data-testid="stBaseButton-primary"]:hover { background: var(--ink-hover) !important; } }
+.stApp button[data-testid="stBaseButton-secondary"], .stApp button[data-testid="stBaseButton-secondary"] [data-testid="stMarkdownContainer"] p { color: var(--text) !important; }
 
 /* --- Tabs ----------------------------------------------------------------- */
 div[data-testid="stTabs"] { margin-top: var(--s-2); }

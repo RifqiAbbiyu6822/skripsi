@@ -1,6 +1,5 @@
 import argparse
 import json
-from turtle import width
 import numpy as np
 import torch
 from sklearn.metrics import f1_score
@@ -17,6 +16,9 @@ def parse_args():
     p.add_argument('--num_workers', type=int, default=4)
     p.add_argument('--checkpoint', type=str, default='./checkpoints/best_model.pt')
     p.add_argument('--model_variant', type=str, default='tiny', choices=['nano', 'tiny', 'small'])
+    p.add_argument('--no_se', action='store_true', help='checkpoint berasal dari model tanpa SE')
+    p.add_argument('--stem_kernel', type=int, default=15)
+    p.add_argument('--stem_stride', type=int, default=4)
     p.add_argument('--output_json', type=str, default='./checkpoints/best_thresholds.json')
     p.add_argument('--grid_step', type=float, default=0.05, help='Resolusi grid sweep threshold. Step lebih besar (mis. 0.1) mengurangi risiko overfit ke noise val set, tapi kurang presisi.')
     p.add_argument('--n_bootstrap', type=int, default=500, help='Jumlah resample bootstrap untuk cek stabilitas threshold per kelas')
@@ -91,7 +93,7 @@ def main():
     train_df, val_df, test_df = split_by_fold(df, config.test_fold, config.val_fold)
     _, val_loader, test_loader = build_dataloaders(train_df, val_df, test_df, config, batch_size=args.batch_size, num_workers=args.num_workers, use_sampler=False)
     print(f'=== Load checkpoint: {args.checkpoint} ===')
-    model = build_model(variant=args.model_variant, in_channels=config.n_leads, num_classes=len(config.target_classes)).to(device)
+    model = build_model(variant=args.model_variant, in_channels=config.n_leads, num_classes=len(config.target_classes), use_se=not args.no_se, stem_kernel=args.stem_kernel, stem_stride=args.stem_stride).to(device)
     ckpt = torch.load(args.checkpoint, map_location=device, weights_only=False)
     model.load_state_dict(ckpt['model_state_dict'])
     print('=== Ambil probabilitas & label (val + test) ===')
